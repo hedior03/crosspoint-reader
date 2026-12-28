@@ -82,14 +82,19 @@ void Game2048Activity::save() {
   if (dirty) LOG_ERR("2048", "Could not save game");
 }
 
-void Game2048Activity::prepareForSleep() { save(); }
+void Game2048Activity::prepareForSleep() {
+  idleRefresh.stop();
+  save();
+}
 
 void Game2048Activity::onExit() {
+  idleRefresh.stop();
   save();
   Activity::onExit();
 }
 
 void Game2048Activity::changed(bool persist) {
+  idleRefresh.cancel();
   if (persist) {
     checkpointPending = dirty = true;
     changedAt = millis();
@@ -183,6 +188,7 @@ void Game2048Activity::loop() {
     if (saveFailed != dirty) {
       RenderLock lock(*this);
       saveFailed = dirty;
+      idleRefresh.cancel();
       requestUpdate();
     }
   }
@@ -193,15 +199,25 @@ void Game2048Activity::loop() {
 
   // Route the release even on swipe-end to clear any latched button.
   const auto touch = routeTouch(mappedInput);
+  if (touch.snap.touchHeld || touch.routed) idleRefresh.contact();
   if (touch) {
     act(touch.event.action);
     return;
   }
-  if (game.dialog() != Dialog::None) return;
   int x = 0, y = 0;
   const auto swipe = mappedInput.wasSwipe(&x, &y);
   using Swipe = MappedInputManager::SwipeDir;
-  if (swipe == Swipe::None || !boardBounds(UITheme::getContentArea(renderer)).contains(x, y)) return;
+  if (swipe == Swipe::None) {
+#if TOOLKIT_IDLE_REFRESH_MS > 0
+    if (!touch.snap.touchHeld && !touch.routed) {
+      RenderLock lock(RenderLock::Mode::Try);
+      if (lock.ownsLock() && idleRefresh.poll(millis())) requestUpdate();
+    }
+#endif
+    return;
+  }
+  idleRefresh.contact();
+  if (game.dialog() != Dialog::None || !boardBounds(UITheme::getContentArea(renderer)).contains(x, y)) return;
   switch (swipe) {
     case Swipe::Left:
       move(Direction::Left);
@@ -338,6 +354,8 @@ void Game2048Activity::drawDialog(UiScreen& screen, fui::Rect area) {
 void Game2048Activity::render(RenderLock&&) {
   renderer.clearScreen();
   renderUi();
-  renderer.displayBuffer(HalDisplay::FAST_REFRESH);
+  if (!idleRefresh.present(activityManager.visit())) return;
+  renderer.displayBuffer(idleRefresh.full() ? HalDisplay::FULL_REFRESH : HalDisplay::FAST_REFRESH);
+  idleRefresh.rendered(millis());
 }
 #endif

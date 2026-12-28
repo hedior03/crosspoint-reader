@@ -6,6 +6,7 @@
 
 #include "Game2048Activity.h"
 #include "GameDemo.h"
+#include "SolitaireActivity.h"
 #include "components/UITheme.h"
 
 namespace fui = freeink::ui;
@@ -17,10 +18,12 @@ void GamesActivity::buildScreen(UiScreen& screen) {
   screen.setContentMarginFromScreen(
       {fui::clampI16(metrics.topPadding + metrics.headerHeight), 0, fui::clampI16(metrics.buttonHintsHeight), 0});
   screen.spacer(fui::clampI16(metrics.verticalSpacing));
-  fui::ListItem row{};
-  row.label = tr(STR_GAME_2048);
-  list.items = &row;
-  list.count = 1;
+  fui::ListItem rows[2]{};
+  rows[0].label = tr(STR_GAME_2048);
+  rows[1].label = tr(STR_GAME_SOLITAIRE);
+  rows[1].actionValue = 1;
+  list.items = rows;
+  list.count = listCount();
   list.action = ACTION_ROW;
   list.inputMask = fui::InputTouch;
   syncListViewport(screen, list);
@@ -29,6 +32,16 @@ void GamesActivity::buildScreen(UiScreen& screen) {
 }
 
 void GamesActivity::activateIndex(int index) {
+  if (index == 1) {
+    app.clearTapFlash();
+    auto activity = makeUniqueNoThrow<SolitaireActivity>(renderer, mappedInput);
+    if (!activity) {
+      LOG_ERR("GAMES", "OOM: SolitaireActivity (%u bytes)", static_cast<unsigned>(sizeof(SolitaireActivity)));
+      return;
+    }
+    startActivityForResult(std::move(activity), nullptr);
+    return;
+  }
   if (index != 0) return;
   app.clearTapFlash();
   auto activity = makeUniqueNoThrow<Game2048Activity>(renderer, mappedInput);

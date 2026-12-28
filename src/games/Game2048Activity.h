@@ -3,6 +3,7 @@
 #include <BoardConfig.h>
 
 #if FREEINK_DEVICE_STICKY
+#include "GameIdleRefresh.h"
 #include "GameStore.h"
 #include "activities/Activity.h"
 #include "components/UiAppHost.h"
@@ -18,6 +19,7 @@ class Game2048Activity final : public Activity, private UiAppHost {
   void render(RenderLock&&) override;
 
  private:
+  GameIdleRefresh idleRefresh;
   game2048::Game game;
   game2048::GameStore store;
   bool dirty = false;
