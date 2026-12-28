@@ -43,6 +43,9 @@
 #include <vector>
 
 #include "CrossPointSettings.h"
+#if FREEINK_DEVICE_STICKY && defined(CROSSPOINT_SERIAL_TEST_HOOKS)
+#include "games/GameDemo.h"
+#endif
 #include "CrossPointState.h"
 #include "KOReaderCredentialStore.h"
 #include "LcpPassphraseStore.h"
@@ -712,6 +715,9 @@ void setup() {
 #endif
 
   HalSystem::begin();
+#if FREEINK_DEVICE_STICKY && defined(CROSSPOINT_SERIAL_TEST_HOOKS)
+  gameDemo::begin();
+#endif
   // checkPanic() clears the watchdog capture marker after a successful SD
   // dump, so retain the boot classification for the later activity route.
   const bool rebootedFromPanic = HalSystem::isRebootFromPanic();
@@ -1323,7 +1329,14 @@ void loop() {
   }
 
   const unsigned long activityStartTime = millis();
+#if FREEINK_DEVICE_STICKY && defined(CROSSPOINT_SERIAL_TEST_HOOKS)
+  // Never carry a test action through a gesture, popup or activity transition.
+  if (!userInput) gameDemo::poll();
+#endif
   activityManager.loop();
+#if FREEINK_DEVICE_STICKY && defined(CROSSPOINT_SERIAL_TEST_HOOKS)
+  if (gameDemo::endFrame()) lastInputTime = lastActivityTime = activityStartTime;
+#endif
   const unsigned long activityDuration = millis() - activityStartTime;
   // Time blocked in the activity (e.g. a synchronous download) is not idle
   // time, so it is not counted toward auto-sleep.

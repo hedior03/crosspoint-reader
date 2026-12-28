@@ -24,6 +24,7 @@
 #include "components/UiAppHelpers.h"
 #include "components/icons/bookmark.h"
 #include "components/icons/cover.h"
+#include "components/icons/games.h"
 #include "components/icons/headerIcons.h"
 #include "fontIds.h"
 
@@ -775,23 +776,41 @@ void BaseTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect, const std:
   }
 }
 
-int BaseTheme::getMenuRowHeight(const GfxRenderer&) const { return UITheme::getInstance().getMetrics().menuRowHeight; }
+int BaseTheme::getMenuRowHeight(const GfxRenderer& renderer) const {
+  const auto& metrics = UITheme::getInstance().getMetrics();
+#if FREEINK_DEVICE_STICKY
+  // Reserve the optional Plugins/OPDS slot and the theme's Continue Reading row.
+  const int rows = 7 + metrics.homeContinueReadingInMenu;
+  const int top = metrics.homeTopPadding + metrics.homeCoverTileHeight + metrics.homeMenuTopOffset;
+  const auto area = UITheme::getContentArea(renderer);
+  const int step = (area.y + area.height - top) / rows;
+  return std::clamp(step - metrics.menuSpacing, 32, metrics.menuRowHeight);
+#else
+  return metrics.menuRowHeight;
+#endif
+}
 
 void BaseTheme::drawButtonMenu(GfxRenderer& renderer, Rect rect, int buttonCount, int selectedIndex,
                                const std::function<std::string(int index)>& buttonLabel,
                                const std::function<UIIcon(int index)>& rowIcon) const {
+#if FREEINK_DEVICE_STICKY
+  const int rowHeight = getMenuRowHeight(renderer);
+  const int top = rect.y;
+#else
+  const int rowHeight = BaseMetrics::values.menuRowHeight;
+  const int top = rect.y + BaseMetrics::values.verticalSpacing;
+#endif
   for (int i = 0; i < buttonCount; ++i) {
-    const int tileY = BaseMetrics::values.verticalSpacing + rect.y +
-                      static_cast<int>(i) * (BaseMetrics::values.menuRowHeight + BaseMetrics::values.menuSpacing);
+    const int tileY = top + i * (rowHeight + BaseMetrics::values.menuSpacing);
 
     const bool selected = selectedIndex == i;
 
     if (selected) {
       renderer.fillRect(rect.x + BaseMetrics::values.contentSidePadding, tileY,
-                        rect.width - BaseMetrics::values.contentSidePadding * 2, BaseMetrics::values.menuRowHeight);
+                        rect.width - BaseMetrics::values.contentSidePadding * 2, rowHeight);
     } else {
       renderer.drawRect(rect.x + BaseMetrics::values.contentSidePadding, tileY,
-                        rect.width - BaseMetrics::values.contentSidePadding * 2, BaseMetrics::values.menuRowHeight);
+                        rect.width - BaseMetrics::values.contentSidePadding * 2, rowHeight);
     }
 
     std::string labelStr = buttonLabel(i);
@@ -799,8 +818,14 @@ void BaseTheme::drawButtonMenu(GfxRenderer& renderer, Rect rect, int buttonCount
     const int textWidth = renderer.getTextWidth(UI_10_FONT_ID, label);
     const int textX = rect.x + (rect.width - textWidth) / 2;
     const int lineHeight = renderer.getLineHeight(UI_10_FONT_ID);
-    const int textY =
-        tileY + (BaseMetrics::values.menuRowHeight - lineHeight) / 2;  // vertically centered assuming y is top of text
+    const int textY = tileY + (rowHeight - lineHeight) / 2;  // vertically centered assuming y is top of text
+#if FREEINK_DEVICE_STICKY
+    if (rowIcon && rowIcon(i) == GamesIconId) {
+      const int iconY = tileY + (rowHeight - 32) / 2;
+      if (selected) renderer.fillRect(textX - 40, iconY, 32, 32, false);
+      renderer.drawIcon(GamesIcon, textX - 40, iconY, 32);
+    }
+#endif
     // Invert text when the tile is selected, to contrast with the filled background
     renderer.drawText(UI_10_FONT_ID, textX, textY, label, selectedIndex != i);
   }

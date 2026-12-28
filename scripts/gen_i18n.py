@@ -879,6 +879,7 @@ def main(
     verbose: bool = False,
     builtin_langs: Optional[str] = None,
     include_eego_a4: bool = True,
+    include_sticky_games: bool = True,
 ) -> None:
     # Default paths (relative to project root)
     default_translations_dir = "lib/I18n/translations"
@@ -973,6 +974,8 @@ def main(
         # Source scanning sees keys inside device guards even on other boards.
         if not include_eego_a4:
             unused_set.update(k for k in string_keys if k.startswith("STR_EEGO_A4_"))
+        if not include_sticky_games:
+            unused_set.update(k for k in string_keys if k == "STR_GAMES" or k.startswith("STR_GAME_"))
         if unused_set and strip_unused:
             string_keys = [k for k in string_keys if k not in unused_set]
             translations = {
@@ -1078,5 +1081,6 @@ else:
         main(
             strip_unused=True,
             include_eego_a4="-DFREEINK_DEVICE_EEGO_A4=1" in env.GetProjectOption("build_flags"),
+            include_sticky_games="-DFREEINK_DEVICE_STICKY=1" in env.GetProjectOption("build_flags"),
             builtin_langs=env.GetProjectOption("custom_i18n_builtin_langs", "all"),
         )

@@ -28,13 +28,17 @@
 #include "fontIds.h"
 #include "util/BookProgress.h"
 #if FREEINK_DEVICE_STICKY
+#include "games/GamesActivity.h"
+#ifdef CROSSPOINT_SERIAL_TEST_HOOKS
+#include "games/GameDemo.h"
+#endif
 #include "toolkit/ToolkitActivity.h"
 #endif
 
 int HomeActivity::getMenuItemCount() const {
   int count = 4;  // File Browser, Library, File transfer, Settings
 #if FREEINK_DEVICE_STICKY
-  ++count;  // Toolkit
+  count += 2;  // Toolkit and Games
 #endif
   if (!recentBooks.empty()) {
     count += recentBooks.size();
@@ -355,6 +359,12 @@ void HomeActivity::freeCoverBuffer() {
 }
 
 void HomeActivity::loop() {
+#if FREEINK_DEVICE_STICKY && defined(CROSSPOINT_SERIAL_TEST_HOOKS)
+  if (gameDemo::command() == gameDemo::Command::Open) {
+    gameDemo::reply(onGamesOpen() ? "OK GAMES" : "ERR MEMORY");
+    return;
+  }
+#endif
   const int menuCount = getMenuItemCount();
   const auto& metrics = UITheme::getInstance().getMetrics();
 
@@ -383,6 +393,9 @@ void HomeActivity::loop() {
 #if FREEINK_DEVICE_STICKY
       case HomeMenuItem::TOOLKIT:
         onToolkitOpen();
+        break;
+      case HomeMenuItem::GAMES:
+        onGamesOpen();
         break;
 #endif
       case HomeMenuItem::SETTINGS_MENU:
@@ -595,8 +608,8 @@ void HomeActivity::render(RenderLock&&) {
                                         tr(STR_SETTINGS_TITLE)};
   std::vector<UIIcon> menuIcons = {Folder, Library, Transfer, Settings};
 #if FREEINK_DEVICE_STICKY
-  menuItems.insert(menuItems.end() - 1, "Toolkit");
-  menuIcons.insert(menuIcons.end() - 1, ToolkitIconId);
+  menuItems.insert(menuItems.end() - 1, {"Toolkit", tr(STR_GAMES)});
+  menuIcons.insert(menuIcons.end() - 1, {ToolkitIconId, GamesIconId});
 #endif
 
   if (slotItem() != HomeMenuItem::NONE) {
@@ -643,6 +656,16 @@ void HomeActivity::onLibraryOpen() { activityManager.goToLibrary(); }
 void HomeActivity::onSettingsOpen() { activityManager.goToSettings(); }
 
 #if FREEINK_DEVICE_STICKY
+bool HomeActivity::onGamesOpen() {
+  auto activity = makeUniqueNoThrow<GamesActivity>(renderer, mappedInput);
+  if (!activity) {
+    LOG_ERR("HOME", "OOM: GamesActivity (%u bytes)", static_cast<unsigned>(sizeof(GamesActivity)));
+    return false;
+  }
+  activityManager.replaceActivity(std::move(activity));
+  return true;
+}
+
 void HomeActivity::onToolkitOpen() {
   if (auto activity = makeUniqueNoThrow<ToolkitActivity>(renderer, mappedInput)) {
     activityManager.replaceActivity(std::move(activity));

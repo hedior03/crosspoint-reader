@@ -148,7 +148,8 @@ enum UIIcon {
   Bookmark,
   Usb,
   Blocks,
-  ToolkitIconId
+  ToolkitIconId,
+  GamesIconId
 };
 
 // Default theme implementation (Classic Theme)

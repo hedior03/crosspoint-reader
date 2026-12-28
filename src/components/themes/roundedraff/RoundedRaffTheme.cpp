@@ -12,6 +12,7 @@
 #include "RecentBooksStore.h"
 #include "components/UITheme.h"
 #include "components/icons/cover.h"
+#include "components/icons/games.h"
 #include "fontIds.h"
 
 namespace {
@@ -136,7 +137,12 @@ void RoundedRaffTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect, con
 }
 
 int RoundedRaffTheme::getMenuRowHeight(const GfxRenderer& renderer) const {
-  return renderer.getLineHeight(kTitleFontId) + 20;  // 10px top + 10px bottom
+  const int height = renderer.getLineHeight(kTitleFontId) + 20;
+#if FREEINK_DEVICE_STICKY
+  return std::min(height, BaseTheme::getMenuRowHeight(renderer));
+#else
+  return height;
+#endif
 }
 
 void RoundedRaffTheme::drawButtonMenu(GfxRenderer& renderer, Rect rect, int buttonCount, int selectedIndex,
@@ -158,7 +164,12 @@ void RoundedRaffTheme::drawButtonMenu(GfxRenderer& renderer, Rect rect, int butt
   for (int i = pageStartIndex; i < buttonCount && i < pageStartIndex + pageItems; ++i) {
     const std::string label = buttonLabel(i);
     const int rowY = menuTop + (i - pageStartIndex) * rowStep;
-    constexpr int kRowPaddingX = 40;  // 20px L/R
+#if FREEINK_DEVICE_STICKY
+    const int iconWidth = rowIcon && rowIcon(i) == GamesIconId ? 40 : 0;
+#else
+    constexpr int iconWidth = 0;
+#endif
+    const int kRowPaddingX = 40 + iconWidth;
     const int maxLabelWidth = std::max(0, menuMaxWidth - kRowPaddingX);
     const std::string truncatedLabel =
         renderer.truncatedText(kTitleFontId, label.c_str(), maxLabelWidth, EpdFontFamily::BOLD);
@@ -167,7 +178,14 @@ void RoundedRaffTheme::drawButtonMenu(GfxRenderer& renderer, Rect rect, int butt
     const bool isSelected = selectedIndex == i;
     renderer.fillRoundedRect(rowX, rowY, rowWidth, rowHeight, kMenuRadius, isSelected ? Color::Black : Color::White);
     const int textY = rowY + (rowHeight - textLineHeight) / 2;
-    const int textX = rowX + kInteractiveInsetX;
+    const int textX = rowX + kInteractiveInsetX + iconWidth;
+#if FREEINK_DEVICE_STICKY
+    if (iconWidth) {
+      const int iconY = rowY + (rowHeight - 32) / 2;
+      if (isSelected) renderer.fillRect(textX - iconWidth, iconY, 32, 32, false);
+      renderer.drawIcon(GamesIcon, textX - iconWidth, iconY, 32);
+    }
+#endif
     if (selectedIndex == i) {
       renderer.drawText(kTitleFontId, textX, textY, truncatedLabel.c_str(), false, EpdFontFamily::BOLD);
     } else {

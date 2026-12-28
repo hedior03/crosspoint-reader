@@ -61,6 +61,8 @@ class HomeActivity final : public Activity {
 #if FREEINK_DEVICE_STICKY
     if (item == HomeMenuItem::TOOLKIT) return i;
     ++i;
+    if (item == HomeMenuItem::GAMES) return i;
+    ++i;
 #endif
     if (item == HomeMenuItem::SETTINGS_MENU) return i;
     return 0;
@@ -75,6 +77,7 @@ class HomeActivity final : public Activity {
     if (idx == i++) return HomeMenuItem::FILE_TRANSFER;
 #if FREEINK_DEVICE_STICKY
     if (idx == i++) return HomeMenuItem::TOOLKIT;
+    if (idx == i++) return HomeMenuItem::GAMES;
 #endif
     if (idx == i) return HomeMenuItem::SETTINGS_MENU;
     return HomeMenuItem::NONE;
@@ -85,6 +88,7 @@ class HomeActivity final : public Activity {
   void onSettingsOpen();
 #if FREEINK_DEVICE_STICKY
   void onToolkitOpen();
+  bool onGamesOpen();
 #endif
   void onFileTransferOpen();
   void onOpdsBrowserOpen();
