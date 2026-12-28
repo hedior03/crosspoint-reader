@@ -76,6 +76,7 @@ bool GameStore::load(Game& game) {
       readable = false;
       continue;
     }
+    known[slot] = true;
     if (size != sizeof(r) || !valid(r) || (r.generation & 1U) != slot) {
       LOG_ERR("2048", "Invalid save slot %u", slot);
       continue;
@@ -107,8 +108,17 @@ bool GameStore::save(const Game& game) {
            0,
            0};
   r.checksum = checksum(r);
-  HalFile file;
-  if (!Storage.openFileForWrite("2048", PATHS[r.generation & 1U], file)) return false;
+  // A failed lookup can look like an absent file. Never truncate a slot we did not open.
+  const unsigned slot = r.generation & 1U;
+  auto file = Storage.open(PATHS[slot], O_WRONLY | (known[slot] ? O_TRUNC : (O_CREAT | O_EXCL)));
+  if (!file) {
+    if (!known[slot]) {
+      LOG_ERR("2048", "Cannot safely create slot %u, disabling writes", slot);
+      readable = false;
+    }
+    return false;
+  }
+  known[slot] = true;
   const bool complete = file.write(&r, sizeof(r)) == sizeof(r);
   if (!file.close() || !complete) return false;
   generation = r.generation;

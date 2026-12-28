@@ -46,6 +46,7 @@ bool Store::load(Game& game) {
       readable = false;
       continue;
     }
+    known[slot] = true;
     if (file.fileSize64() != sizeof(r) || !valid(r) || (r.generation & 1U) != slot) {
       LOG_ERR("SOL", "Invalid slot %u", slot);
       continue;
@@ -67,8 +68,17 @@ bool Store::save(const Game& game) {
   Record r{MAGIC, generation + 1, game.canUndo, game.current, {}, 0};
   if (game.canUndo) r.previous = game.previous;
   r.checksum = checksum(r);
-  HalFile file;
-  if (!Storage.openFileForWrite("SOL", PATHS[r.generation & 1U], file)) return false;
+  // A failed lookup can look like an absent file. Never truncate a slot we did not open.
+  const unsigned slot = r.generation & 1U;
+  auto file = Storage.open(PATHS[slot], O_WRONLY | (known[slot] ? O_TRUNC : (O_CREAT | O_EXCL)));
+  if (!file) {
+    if (!known[slot]) {
+      LOG_ERR("SOL", "Cannot safely create slot %u, disabling writes", slot);
+      readable = false;
+    }
+    return false;
+  }
+  known[slot] = true;
   const bool complete = file.write(&r, sizeof(r)) == sizeof(r);
   if (!file.close() || !complete) return false;
   generation = r.generation;

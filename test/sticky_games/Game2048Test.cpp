@@ -91,6 +91,13 @@ void persistence() {
   assert(!store.load(g));
   g.current.tiles = {10, 10};
   assert(store.save(g));
+  const auto saved = Storage.files;
+  Game fresh;
+  GameStore missed;
+  Storage.failExists = true;
+  assert(!missed.load(fresh));
+  Storage.failExists = false;
+  assert(!missed.save(fresh) && !missed.save(fresh) && Storage.files == saved);
   const auto old = g.current;
   assert(g.move(Direction::Left, lastSlot) && g.keepPlaying() && store.save(g));
   assert(Storage.files.size() == 2);

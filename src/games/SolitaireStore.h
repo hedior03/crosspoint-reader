@@ -11,5 +11,6 @@ class Store {
  private:
   uint32_t generation = 0;
   bool readable = true;
+  bool known[2]{};
 };
 }  // namespace solitaire

@@ -139,6 +139,13 @@ void persistence() {
   const auto initial = g.current;
   Store store;
   assert(!store.load(g) && store.save(g));
+  const auto saved = Storage.files;
+  Game fresh;
+  Store missed;
+  Storage.failExists = true;
+  assert(!missed.load(fresh));
+  Storage.failExists = false;
+  assert(!missed.save(fresh) && !missed.save(fresh) && Storage.files == saved);
   assert(g.tap(STOCK) == Result::Changed && store.save(g));
   Game loaded;
   assert(Store{}.load(loaded) && same(loaded.current, g.current) && loaded.undo() && same(loaded.current, initial));
