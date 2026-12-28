@@ -3,10 +3,12 @@
 #include <BoardConfig.h>
 
 #if FREEINK_DEVICE_STICKY
-#include <array>
-#include <atomic>
+#include <I18n.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
+
+#include <array>
+#include <atomic>
 
 #include "activities/UiListActivity.h"
 #include "toolkit/StickyRecording.h"
@@ -19,7 +21,7 @@ class ToolkitActivity final : public UiListActivity {
  private:
   int listCount() const override { return 1; }
   void onBackButton() override { onGoHome(HomeMenuItem::TOOLKIT); }
-  const char* headerTitle() const override { return "Toolkit"; }
+  const char* headerTitle() const override { return tr(STR_TOOLKIT); }
   void buildScreen(UiScreen& screen) override;
   void activateIndex(int index) override;
 };
@@ -36,7 +38,7 @@ class QuickNoteActivity final : public UiListActivity {
 
  private:
   int listCount() const override { return 1; }
-  const char* headerTitle() const override { return "Quick Note"; }
+  const char* headerTitle() const override { return tr(STR_TOOLKIT_NOTE); }
   void buildScreen(UiScreen& screen) override;
   void activateIndex(int index) override;
   void onBackButton() override;
@@ -50,6 +52,7 @@ class QuickNoteActivity final : public UiListActivity {
 
   enum class State { Idle, Recording, Stopping, Saved, Failed };
   State state = State::Idle;  // Main loop writes under RenderLock; render task reads.
+  bool waitForRelease = false;
   TaskHandle_t worker = nullptr;
   std::atomic<bool> stop{false};
   std::atomic<bool> done{false};

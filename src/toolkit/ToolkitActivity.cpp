@@ -29,8 +29,8 @@ void setListMargins(Screen& screen) {
 void ToolkitActivity::buildScreen(UiScreen& screen) {
   setListMargins(screen);
   fui::ListItem rows[1]{};
-  rows[0].label = "Quick Note";
-  rows[0].subtitle = "Record to SD card";
+  rows[0].label = tr(STR_TOOLKIT_NOTE);
+  rows[0].subtitle = tr(STR_TOOLKIT_RECORD_TO_SD);
   fui::ListProps props;
   props.items = rows;
   props.count = 1;
@@ -54,23 +54,23 @@ void QuickNoteActivity::buildScreen(UiScreen& screen) {
   fui::ListItem row{};
   switch (state) {
     case State::Idle:
-      row.label = "Record";
-      row.subtitle = "Up to 5 minutes, saved locally";
+      row.label = tr(STR_TOOLKIT_RECORD);
+      row.subtitle = tr(STR_TOOLKIT_LIMIT);
       break;
     case State::Recording:
-      row.label = "Stop recording";
+      row.label = tr(STR_TOOLKIT_STOP);
       row.subtitle = elapsedLabel;
       break;
     case State::Stopping:
-      row.label = "Saving...";
+      row.label = tr(STR_TOOLKIT_SAVING);
       row.enabled = false;
       break;
     case State::Saved:
-      row.label = "Saved - record again";
+      row.label = tr(STR_TOOLKIT_SAVED);
       row.subtitle = finalPath;
       break;
     case State::Failed:
-      row.label = "Try again";
+      row.label = tr(STR_TOOLKIT_RETRY);
       row.subtitle = failure;
       break;
   }
@@ -98,7 +98,7 @@ void QuickNoteActivity::startRecording() {
   if (!Storage.exists(kNotesDir) && !Storage.mkdir(kNotesDir)) {
     {
       RenderLock lock(*this);
-      failure = "Cannot create /QuickNotes";
+      failure = tr(STR_TOOLKIT_DIRECTORY_ERROR);
       state = State::Failed;
     }
     requestUpdate();
@@ -109,7 +109,7 @@ void QuickNoteActivity::startRecording() {
     const unsigned long id = esp_random();
     snprintf(finalPath, sizeof(finalPath), "%s/note-%08lx.wav", kNotesDir, id);
     snprintf(partialPath, sizeof(partialPath), "%s/note-%08lx.part", kNotesDir, id);
-    snprintf(elapsedLabel, sizeof(elapsedLabel), "Recording 0:00");
+    snprintf(elapsedLabel, sizeof(elapsedLabel), "%s 0:00", tr(STR_TOOLKIT_RECORDING));
     startedMs = lastRepaintMs = millis();
     state = State::Recording;
   }
@@ -118,7 +118,7 @@ void QuickNoteActivity::startRecording() {
   if (xTaskCreate(captureTask, "quick-note", kCaptureStackBytes, this, 2, &worker) != pdPASS) {
     worker = nullptr;
     RenderLock lock(*this);
-    failure = "Not enough memory to record";
+    failure = tr(STR_TOOLKIT_MEMORY_ERROR);
     state = State::Failed;
   }
   requestUpdate();
@@ -129,7 +129,7 @@ void QuickNoteActivity::captureTask(void* context) {
   {
     HalPowerManager::Lock powerLock;
     self->result = toolkit::recording::captureStickyNote(self->partialPath, self->finalPath,
-                                                        toolkit::recording::kMaxDurationSeconds, stopRequested, self);
+                                                         toolkit::recording::kMaxDurationSeconds, stopRequested, self);
   }
   // No file or microphone remains open after publication. Owner deletes task before destruction.
   self->done.store(true, std::memory_order_release);
@@ -167,15 +167,15 @@ void QuickNoteActivity::collectResult() {
         state = State::Saved;
         break;
       case toolkit::recording::CaptureResult::MicError:
-        failure = "Microphone unavailable";
+        failure = tr(STR_TOOLKIT_MIC_ERROR);
         state = State::Failed;
         break;
       case toolkit::recording::CaptureResult::NoAudio:
-        failure = "No audio recorded";
+        failure = tr(STR_TOOLKIT_NO_AUDIO);
         state = State::Failed;
         break;
       default:
-        failure = "Recording could not be saved";
+        failure = tr(STR_TOOLKIT_SAVE_ERROR);
         state = State::Failed;
         break;
     }
@@ -184,16 +184,22 @@ void QuickNoteActivity::collectResult() {
 }
 
 void QuickNoteActivity::loop() {
-  if (worker && done.load(std::memory_order_acquire)) {
-    collectResult();
-    return;  // Do not apply a stale Stop gesture to the new Record row.
+  const bool finished = worker && done.load(std::memory_order_acquire);
+  if (finished || waitForRelease) {
+    // A Stop press can outlast the worker. Its release must not start another note.
+    int x, y;
+    waitForRelease = mappedInput.isScreenTouchHeld(x, y) || mappedInput.isPowerHeld() ||
+                     mappedInput.isPressed(MappedInputManager::Button::Confirm);
+    if (finished) collectResult();
+    return;
   }
   if (state == State::Recording && millis() - lastRepaintMs >= kRepaintIntervalMs) {
     lastRepaintMs = millis();
     const unsigned long seconds = (lastRepaintMs - startedMs) / 1000;
     {
       RenderLock lock(*this);
-      snprintf(elapsedLabel, sizeof(elapsedLabel), "Recording %lu:%02lu", seconds / 60, seconds % 60);
+      snprintf(elapsedLabel, sizeof(elapsedLabel), "%s %lu:%02lu", tr(STR_TOOLKIT_RECORDING), seconds / 60,
+               seconds % 60);
     }
     requestUpdate();
   }

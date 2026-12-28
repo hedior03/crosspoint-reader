@@ -608,7 +608,7 @@ void HomeActivity::render(RenderLock&&) {
                                         tr(STR_SETTINGS_TITLE)};
   std::vector<UIIcon> menuIcons = {Folder, Library, Transfer, Settings};
 #if FREEINK_DEVICE_STICKY
-  menuItems.insert(menuItems.end() - 1, {"Toolkit", tr(STR_GAMES)});
+  menuItems.insert(menuItems.end() - 1, {tr(STR_TOOLKIT), tr(STR_GAMES)});
   menuIcons.insert(menuIcons.end() - 1, {ToolkitIconId, GamesIconId});
 #endif
 

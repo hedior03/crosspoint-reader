@@ -975,7 +975,10 @@ def main(
         if not include_eego_a4:
             unused_set.update(k for k in string_keys if k.startswith("STR_EEGO_A4_"))
         if not include_sticky_games:
-            unused_set.update(k for k in string_keys if k == "STR_GAMES" or k.startswith("STR_GAME_"))
+            unused_set.update(
+                k for k in string_keys
+                if k in ("STR_GAMES", "STR_TOOLKIT") or k.startswith(("STR_GAME_", "STR_TOOLKIT_"))
+            )
         if unused_set and strip_unused:
             string_keys = [k for k in string_keys if k not in unused_set]
             translations = {

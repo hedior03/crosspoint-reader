@@ -42,9 +42,9 @@ const uint8_t* iconForName(UIIcon icon) {
 #if FREEINK_DEVICE_STICKY
     case GamesIconId:
       return GamesIcon;
-#endif
     case ToolkitIconId:
       return ToolboxIcon;
+#endif
     case UIIcon::Folder:
       return FolderIcon;
     case UIIcon::Book:

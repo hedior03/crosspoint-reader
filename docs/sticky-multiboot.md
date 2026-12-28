@@ -19,7 +19,7 @@ Only 256 KiB remains after the final partition, so increasing either app would r
 ## Safety before any future firmware installation
 
 - User explicitly requested no flashing. Keep the live device unchanged. The partition/bootloader read succeeded; a full backup attempt at 921600 baud failed with serial corruption. No complete flash backup exists from this session.
-- CrossPoint uses esp_ota_get_next_update_partition in src/network/OtaUpdater.cpp, src/activities/settings/SdFirmwareUpdateActivity.cpp, src/network/FirmwareFlasher.cpp and the SDK RecoveryBoot flasher. On this layout, that can select the Seeed demo slot. Do not run either OTA or SD firmware updates; a future downstream multiboot guard must refuse non-CrossPoint partitions before erase.
+- CrossPoint uses esp_ota_get_next_update_partition in src/network/OtaUpdater.cpp, src/activities/settings/SdFirmwareUpdateActivity.cpp, src/network/FirmwareFlasher.cpp and the SDK RecoveryBoot flasher. On this layout, that can select the Seeed demo slot. This downstream build hides OTA and SD firmware updates on the inspected layout and rejects it in both application flashers. SDK recovery is unchanged and can still overwrite the demo. Do not use recovery to update this device.
 - The upstream project defaults to a 16 MiB standalone flash layout with two OTA slots and SPIFFS; it is not the installed 32 MiB table. Do not use default PlatformIO upload or merged firmware; use an explicitly verified app-only target after owner approval and a validated full backup. Confirm flash size/config compatibility and data partition assumptions first.
 - To expand later, measure actual app image sizes and LittleFS usage; never infer safe reclaimable space from partition capacity alone.
 
