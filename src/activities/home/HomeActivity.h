@@ -58,6 +58,10 @@ class HomeActivity final : public Activity {
     // File Transfer also opens the OPDS browser, so it returns there without its slot.
     if (item == HomeMenuItem::FILE_TRANSFER || item == HomeMenuItem::OPDS_BROWSER) return i;
     ++i;
+#if FREEINK_DEVICE_STICKY
+    if (item == HomeMenuItem::TOOLKIT) return i;
+    ++i;
+#endif
     if (item == HomeMenuItem::SETTINGS_MENU) return i;
     return 0;
   }
@@ -69,6 +73,9 @@ class HomeActivity final : public Activity {
     if (idx == i++) return HomeMenuItem::LIBRARY;
     if (slot != HomeMenuItem::NONE && idx == i++) return slot;
     if (idx == i++) return HomeMenuItem::FILE_TRANSFER;
+#if FREEINK_DEVICE_STICKY
+    if (idx == i++) return HomeMenuItem::TOOLKIT;
+#endif
     if (idx == i) return HomeMenuItem::SETTINGS_MENU;
     return HomeMenuItem::NONE;
   }
@@ -76,6 +83,9 @@ class HomeActivity final : public Activity {
   void onFileBrowserOpen();
   void onLibraryOpen();
   void onSettingsOpen();
+#if FREEINK_DEVICE_STICKY
+  void onToolkitOpen();
+#endif
   void onFileTransferOpen();
   void onOpdsBrowserOpen();
   void onPluginsOpen();

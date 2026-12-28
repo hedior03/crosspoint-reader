@@ -27,9 +27,15 @@
 #include "components/UITheme.h"
 #include "fontIds.h"
 #include "util/BookProgress.h"
+#if FREEINK_DEVICE_STICKY
+#include "toolkit/ToolkitActivity.h"
+#endif
 
 int HomeActivity::getMenuItemCount() const {
   int count = 4;  // File Browser, Library, File transfer, Settings
+#if FREEINK_DEVICE_STICKY
+  ++count;  // Toolkit
+#endif
   if (!recentBooks.empty()) {
     count += recentBooks.size();
   }
@@ -374,6 +380,11 @@ void HomeActivity::loop() {
       case HomeMenuItem::FILE_TRANSFER:
         onFileTransferOpen();
         break;
+#if FREEINK_DEVICE_STICKY
+      case HomeMenuItem::TOOLKIT:
+        onToolkitOpen();
+        break;
+#endif
       case HomeMenuItem::SETTINGS_MENU:
         onSettingsOpen();
         break;
@@ -583,6 +594,10 @@ void HomeActivity::render(RenderLock&&) {
   std::vector<const char*> menuItems = {tr(STR_BROWSE_FILES), tr(STR_LIBRARY), tr(STR_FILE_TRANSFER),
                                         tr(STR_SETTINGS_TITLE)};
   std::vector<UIIcon> menuIcons = {Folder, Library, Transfer, Settings};
+#if FREEINK_DEVICE_STICKY
+  menuItems.insert(menuItems.end() - 1, "Toolkit");
+  menuIcons.insert(menuIcons.end() - 1, ToolkitIconId);
+#endif
 
   if (slotItem() != HomeMenuItem::NONE) {
     menuItems.insert(menuItems.begin() + 2, hasPlugins ? tr(STR_PLUGINS) : tr(STR_OPDS_BROWSER));
@@ -626,6 +641,16 @@ void HomeActivity::onFileBrowserOpen() { activityManager.goToFileBrowser(); }
 void HomeActivity::onLibraryOpen() { activityManager.goToLibrary(); }
 
 void HomeActivity::onSettingsOpen() { activityManager.goToSettings(); }
+
+#if FREEINK_DEVICE_STICKY
+void HomeActivity::onToolkitOpen() {
+  if (auto activity = makeUniqueNoThrow<ToolkitActivity>(renderer, mappedInput)) {
+    activityManager.replaceActivity(std::move(activity));
+  } else {
+    LOG_ERR("HOME", "OOM: ToolkitActivity");
+  }
+}
+#endif
 
 void HomeActivity::onFileTransferOpen() { activityManager.goToFileTransfer(); }
 

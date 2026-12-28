@@ -15,6 +15,7 @@
 #include "RecentBooksStore.h"
 #include "components/UITheme.h"
 #include "components/icons/blocks.h"
+#include "components/icons/toolbox.h"
 #include "components/icons/book.h"
 #include "components/icons/bookmark.h"
 #include "components/icons/cover.h"
@@ -37,6 +38,8 @@ int coverWidth = 0;
 
 const uint8_t* iconForName(UIIcon icon) {
   switch (icon) {
+    case ToolkitIconId:
+      return ToolboxIcon;
     case UIIcon::Folder:
       return FolderIcon;
     case UIIcon::Book:

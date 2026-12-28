@@ -1,4 +1,5 @@
 #include "OtaUpdater.h"
+#include "toolkit/StickyUpdateGuard.h"
 
 // clang-format off
 // HttpDownloader.h pulls Arduino/SdFat, whose macros collide with lwip's
@@ -147,8 +148,8 @@ OtaUpdater::OtaUpdaterError OtaUpdater::installUpdate(ProgressCallback onProgres
   // wolfSSL when FREEINK_NET_WOLFSSL is set, reusing its redirect handling for the
   // GitHub -> CDN hop.
   const esp_partition_t* updatePartition = esp_ota_get_next_update_partition(nullptr);
-  if (!updatePartition) {
-    LOG_ERR("OTA", "No OTA partition available");
+  if (!toolkit::canUpdatePartition(updatePartition)) {
+    LOG_ERR("OTA", "No safe OTA partition available");
     return INTERNAL_UPDATE_ERROR;
   }
 

@@ -1,4 +1,5 @@
 #include "FirmwareFlasher.h"
+#include "toolkit/StickyUpdateGuard.h"
 
 #include <Arduino.h>
 #include <HalStorage.h>
@@ -277,8 +278,8 @@ Result flashFromSdPath(const char* sdPath, ProgressCb onProgress, void* ctx, boo
   // pass below verifies header, segment table, XOR checksum and SHA256 trailer end-to-end before
   // we touch otadata, so a truncated/corrupted .bin can never become the next boot target.
   const esp_partition_t* dest = esp_ota_get_next_update_partition(nullptr);
-  if (!dest) {
-    LOG_ERR("FLASH", "no next-update partition");
+  if (!toolkit::canUpdatePartition(dest)) {
+    LOG_ERR("FLASH", "no safe next-update partition");
     return Result::NO_PARTITION;
   }
 

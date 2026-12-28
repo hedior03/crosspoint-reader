@@ -3,6 +3,10 @@
 #include <BlePageTurner.h>
 #include <BoardConfig.h>
 #include <GfxRenderer.h>
+#if FREEINK_DEVICE_STICKY
+#include <esp_ota_ops.h>
+#include "toolkit/StickyUpdateGuard.h"
+#endif
 #include <HalClock.h>
 #include <HalDisplay.h>
 #include <LibraryBuilder.h>
@@ -208,7 +212,11 @@ void SettingsActivity::rebuildSettings() {
   // asset isn't published yet just report no update available. The Picco's
   // stock layout has one app slot (partitions_picco.csv), so it cannot update
   // itself either way.
-  if (!BoardConfig::isPicco()) {
+  if (!BoardConfig::isPicco()
+#if FREEINK_DEVICE_STICKY
+      && toolkit::canUpdatePartition(esp_ota_get_next_update_partition(nullptr))
+#endif
+  ) {
     addAction(SettingsSection::General, StrId::STR_CHECK_UPDATES, SettingAction::CheckForUpdates);
     addAction(SettingsSection::General, StrId::STR_SD_FIRMWARE_UPDATE, SettingAction::SdFirmwareUpdate);
   }
