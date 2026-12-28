@@ -18,7 +18,7 @@ The activity checkpoints a changed deal after 1.5 seconds, on exit and before sl
 
 Run `bash test/sticky_games/run_host_tests.sh` on the host. A human should also check the following on Sticky.
 
-1. Try both Home layouts and both Games rows. Return to Games and then Home. Check the selected row, the Games icon and the Home gesture. Check Toolkit still opens separately.
+1. Try both Home layouts and all three Games rows. Return to Games and then Home. Check the selected row, the Games icon and the Home gesture. Check Toolkit still opens separately.
 2. After using the reader in portrait, inverted portrait and both landscape orientations, open Solitaire. Check portrait alignment, night mode, touch at both screen edges and the bottom card of a tall column. Check that the status line and count badges stay readable.
 3. Move part of a run such as 6♦, 5♣, 4♥ onto 7♠. Try an illegal target first. Expect no repaint or state change from the illegal tap. Undo the move and check any newly exposed card turns back over.
 4. Draw through a stock, redeal, undo and cancel a new deal. Check resume after Back, Home and sleep. Monitor internal and PSRAM free bytes and largest blocks over repeated visits. Watch for clipped cards, duplicate taps, failing saves or declining memory.

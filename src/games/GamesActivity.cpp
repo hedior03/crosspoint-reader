@@ -6,6 +6,7 @@
 
 #include "Game2048Activity.h"
 #include "GameDemo.h"
+#include "Puzzle15Activity.h"
 #include "SolitaireActivity.h"
 #include "components/UITheme.h"
 
@@ -18,10 +19,12 @@ void GamesActivity::buildScreen(UiScreen& screen) {
   screen.setContentMarginFromScreen(
       {fui::clampI16(metrics.topPadding + metrics.headerHeight), 0, fui::clampI16(metrics.buttonHintsHeight), 0});
   screen.spacer(fui::clampI16(metrics.verticalSpacing));
-  fui::ListItem rows[2]{};
+  fui::ListItem rows[3]{};
   rows[0].label = tr(STR_GAME_2048);
   rows[1].label = tr(STR_GAME_SOLITAIRE);
   rows[1].actionValue = 1;
+  rows[2].label = tr(STR_GAME_PUZZLE);
+  rows[2].actionValue = 2;
   list.items = rows;
   list.count = listCount();
   list.action = ACTION_ROW;
@@ -32,6 +35,16 @@ void GamesActivity::buildScreen(UiScreen& screen) {
 }
 
 void GamesActivity::activateIndex(int index) {
+  if (index == 2) {
+    app.clearTapFlash();
+    auto activity = makeUniqueNoThrow<Puzzle15Activity>(renderer, mappedInput);
+    if (!activity) {
+      LOG_ERR("GAMES", "OOM: Puzzle15Activity (%u bytes)", static_cast<unsigned>(sizeof(Puzzle15Activity)));
+      return;
+    }
+    startActivityForResult(std::move(activity), nullptr);
+    return;
+  }
   if (index == 1) {
     app.clearTapFlash();
     auto activity = makeUniqueNoThrow<SolitaireActivity>(renderer, mappedInput);

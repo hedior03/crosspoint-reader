@@ -11,17 +11,17 @@ Swipe from inside the board. Start rightward moves near the middle because the l
 
 ## Idle display refresh
 
-On Sticky, 2048 and Solitaire request one extra **FAST** repaint five seconds after the latest gameplay repaint finishes. A successful action replaces the deadline. Contact defers a pending repeat until five seconds of quiet. Invalid input cannot arm a new repeat. Leaving the game or entering sleep cancels the timer. The extra repaint never starts another timer or saves the game. Touch input can cancel a queued repeat until display submission. A panel update already in progress must finish before a new board can be painted. Ordinary gameplay always requests FAST.
+On Sticky, 2048, Solitaire and 15 Puzzle request one extra **FAST** repaint five seconds after the latest gameplay repaint finishes. A successful action replaces the deadline. Contact defers a pending repeat until five seconds of quiet. Invalid input cannot arm a new repeat. Leaving the game or entering sleep cancels the timer. The extra repaint never starts another timer or saves the game. Touch input can cancel a queued repeat until display submission. A panel update already in progress must finish before a new board can be painted. Ordinary gameplay always requests FAST.
 
 This is a panel experiment. Both Sticky controllers use the full waveform for HALF. FAST compares against the previous frame in controller RAM on SSD1677 and a retained frame on SSD2677. Repeating the same image may leave unchanged pixels untouched, so fading may persist. The driver can still promote FAST to a full clean, for example after wake or if SSD2677 lacks its previous frame.
 
-| Build flag | Effect in both games |
+| Build flag | Effect in all three games |
 | --- | --- |
 | `-DTOOLKIT_IDLE_REFRESH_MS=5000` | Default delay in milliseconds. Set to zero to disable. |
 | `-DTOOLKIT_IDLE_REFRESH_FULL=0` | Default FAST repeat. There may be no visible flash. |
 | `-DTOOLKIT_IDLE_REFRESH_FULL=1` | Restore the earlier FULL repeat, including its visible inversion. |
 
-Compare the same board in both games after a move and after ten seconds idle. Check whether the negative flash disappears and whether contrast holds. Try several moves close together, then Back or sleep before the deadline. Watch for repeated flashes or a game repaint on the next screen. Compare with the earlier FULL build on the same device and in the same light.
+Compare the same board in each game after a move and after ten seconds idle. Check whether the negative flash disappears and whether contrast holds. Try several moves close together, then Back or sleep before the deadline. Watch for repeated flashes or a game repaint on the next screen. Compare with the earlier FULL build on the same device and in the same light.
 
 ## USB demo for development builds
 
