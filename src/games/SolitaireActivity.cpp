@@ -27,6 +27,11 @@ fui::Rect box(int x, int y, int width, int height) {
   return {fui::clampI16(x), fui::clampI16(y), fui::clampI16(width), fui::clampI16(height)};
 }
 
+fui::Rect pileZone(int column, int top, int bottom) {
+  const int left = layout::left(column);
+  return box(left, top, layout::left(column + 1) - left, bottom - top);
+}
+
 void label(const GfxRenderer& r, int cx, int cy, int width, const char* text, int font, bool black = true) {
   if (r.getTextWidth(font, text, BOLD) > width) font = SMALL_FONT_ID;
   const int x = cx - r.getTextWidth(font, text, BOLD) / 2;
@@ -60,6 +65,8 @@ void drawCard(const GfxRenderer& r, int x, int y, solitaire::Card card, bool sel
   drawSuit(r, x + 10 + r.getTextWidth(UI_10_FONT_ID, rank, BOLD), y + 9, solitaire::suit(card), 1);
   if (top) drawSuit(r, x + 18, y + 36, solitaire::suit(card), 2);
 }
+
+void markTarget(const GfxRenderer& r, int x, int y) { r.fillRect(x + 15, y + layout::HEIGHT - 10, 28, 4, true); }
 
 void drawStock(const GfxRenderer& r, int remaining, bool canRecycle) {
   const int x = layout::x(6);
@@ -206,6 +213,7 @@ void SolitaireActivity::loop() {
     act(touch);
     return;
   }
+  if (touch.snap.touchReleased) game.forgetTap();
 #if TOOLKIT_IDLE_REFRESH_MS > 0
   if (!touch.snap.touchHeld && !touch.routed) {
     RenderLock lock(RenderLock::Mode::Try);
@@ -240,6 +248,7 @@ void SolitaireActivity::act(const TouchRoute& touch) {
   }
 
   const auto c = static_cast<uint8_t>(touch.event.value);
+  const auto pick = game.selection;
   Result result;
   switch (action) {
     case NEW_GAME:
@@ -251,6 +260,11 @@ void SolitaireActivity::act(const TouchRoute& touch) {
       if (game.undo()) changed(true);
       return;
     case FOUNDATION:
+      if ((pick.pile == Pile::None || pick.pile == Pile::Foundation) &&
+          (!layout::faceX(c, touch.snap.touchX) || touch.snap.touchY >= layout::TOP + layout::HEIGHT)) {
+        game.forgetTap();
+        return;
+      }
       result = game.tapAt({Pile::Foundation, c}, now);
       break;
     case WASTE:
@@ -261,10 +275,17 @@ void SolitaireActivity::act(const TouchRoute& touch) {
       break;
     case TABLEAU: {
       if (c >= 7) return;
-      const auto& p = game.current;
-      const int row = layout::rowAt(touch.snap.touchY, p.hidden[c], p.visible(c));
-      if (row < 0) return;
-      result = game.tapAt({Pile::Tableau, c, static_cast<uint8_t>(row)}, now);
+      solitaire::Pick target{Pile::Tableau, c};
+      if (pick.pile == Pile::None || (pick.pile == Pile::Tableau && pick.column == c)) {
+        const auto& p = game.current;
+        const int row = layout::rowAt(touch.snap.touchY, p.hidden[c], p.visible(c));
+        if (row < 0 || !layout::faceX(c, touch.snap.touchX)) {
+          game.forgetTap();
+          return;
+        }
+        target.row = static_cast<uint8_t>(row);
+      }
+      result = game.tapAt(target, now);
       break;
     }
     default:
@@ -299,7 +320,9 @@ void SolitaireActivity::drawPiles(UiScreen& screen, bool playing) {
       frame(renderer, x, layout::TOP);
       drawSuit(renderer, x + 18, layout::TOP + 30, c, 2);
     }
-    if (playing) screen.frame().hit(box(x, layout::TOP, layout::WIDTH, layout::HEIGHT), FOUNDATION, c, fui::InputTouch);
+    if (!playing) continue;
+    if (game.canPlace({Pile::Foundation, static_cast<uint8_t>(c)})) markTarget(renderer, x, layout::TOP);
+    screen.frame().hit(pileZone(c, layout::TOP, layout::BOARD - 4), FOUNDATION, c, fui::InputTouch);
   }
   if (p.waste) {
     drawCard(renderer, layout::x(5), layout::TOP, p.cards[p.waste - 1], pick.pile == Pile::Waste, true);
@@ -316,7 +339,7 @@ void SolitaireActivity::drawPiles(UiScreen& screen, bool playing) {
   label(renderer, 438, 140, 60, tr(STR_GAME_DRAW), SMALL_FONT_ID);
   renderer.drawLine(13, 151, 466, 151, 1, true);
 
-  // One hit per column keeps the interaction table bounded even with all cards face up.
+  // Stable hit regions also accept the next tap before the selection repaint is published.
   for (int c = 0; c < 7; ++c) {
     const int x = layout::x(c);
     const int n = p.visible(c);
@@ -331,7 +354,10 @@ void SolitaireActivity::drawPiles(UiScreen& screen, bool playing) {
       const bool selected = pick.pile == Pile::Tableau && pick.column == c && i >= pick.row;
       drawCard(renderer, x, y + i * layout::PITCH, p.face(c, i), selected, i == n - 1);
     }
-    if (playing) screen.frame().hit(box(x, y, layout::WIDTH, layout::height(n)), TABLEAU, c, fui::InputTouch);
+    if (!playing) continue;
+    if (game.canPlace({Pile::Tableau, static_cast<uint8_t>(c)}))
+      markTarget(renderer, x, y + layout::height(n) - layout::HEIGHT);
+    screen.frame().hit(pileZone(c, layout::BOARD, layout::FOOTER), TABLEAU, c, fui::InputTouch);
   }
 }
 
@@ -339,7 +365,7 @@ void SolitaireActivity::buildScreen(UiScreen& screen) {
   const bool playing = dialog == Dialog::None;
   drawHeader(screen, playing);
   drawPiles(screen, playing);
-  renderer.drawLine(13, 779, 466, 779, 1, true);
+  renderer.drawLine(13, layout::FOOTER, 466, layout::FOOTER, 1, true);
   const char* hint = game.selection.pile == Pile::None ? tr(STR_GAME_PICK) : tr(STR_GAME_TARGET);
   renderer.drawText(SMALL_FONT_ID, 13, 780, saveFailed ? tr(STR_GAME_UNSAVED) : hint, true, BOLD);
   char count[40];

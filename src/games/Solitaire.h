@@ -3,6 +3,11 @@
 #include <array>
 #include <cstdint>
 
+#ifndef SOLITAIRE_DOUBLE_TAP_MS
+#define SOLITAIRE_DOUBLE_TAP_MS 450
+#endif
+static_assert(SOLITAIRE_DOUBLE_TAP_MS >= 200 && SOLITAIRE_DOUBLE_TAP_MS <= 800);
+
 namespace solitaire {
 using Card = uint8_t;
 enum Suit : uint8_t { Hearts, Diamonds, Spades, Clubs };
@@ -49,6 +54,7 @@ struct Game {
   Result tap(Pick target);
   Result tapAt(Pick target, uint32_t now);
   void forgetTap() { armed = false; }
+  bool canPlace(Pick target) const;
   Progress progress() const;
   bool undo();
 

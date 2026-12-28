@@ -103,6 +103,14 @@ bool Game::accepts(Pick target, Card card, int size) const {
   return n ? stacksOn(card, current.face(c, n - 1)) : rank(card) == 13;
 }
 
+bool Game::canPlace(Pick target) const {
+  if (selection.pile == Pile::None || (target.pile == selection.pile && target.column == selection.column))
+    return false;
+  if ((target.pile == Pile::Tableau && target.column >= 7) || (target.pile == Pile::Foundation && target.column >= 4))
+    return false;
+  return accepts(target, firstCard(selection), length(selection));
+}
+
 void Game::transfer(Pick target, int size) {
   auto& p = current;
   const int from = selection.column;
@@ -193,10 +201,14 @@ Progress Game::progress() const {
 
 Result Game::tapAt(Pick target, uint32_t now) {
   const bool same = selection.pile == target.pile && selection.column == target.column && selection.row == target.row;
-  if (armed && same && now - selectedAt <= 300) {
+  if (armed && same && now - selectedAt <= SOLITAIRE_DOUBLE_TAP_MS) {
     const auto dest = destination(selection, firstCard(selection), length(selection), false);
     if (dest.pile != Pile::None) return tap(dest);
   }
+  // All four foundations form one drop zone. Picking a foundation top still needs its exact card.
+  if (target.pile == Pile::Foundation && target.column < 4 &&
+      (selection.pile == Pile::Tableau || selection.pile == Pile::Waste))
+    target.column = suit(firstCard(selection));
   const Result result = tap(target);
   if (result == Result::Selection && selection.pile != Pile::None) {
     selectedAt = now;
@@ -223,14 +235,13 @@ Result Game::tap(Pick target) {
     return Result::Selection;
   }
   if (selection.pile == target.pile && selection.column == target.column) {
+    if (selection.row != target.row) return Result::Ignored;
     selection = {};
     return Result::Selection;
   }
-  const Card card = firstCard(selection);
-  const int size = length(selection);
-  if (!accepts(target, card, size)) return Result::Ignored;
+  if (!canPlace(target)) return Result::Ignored;
   checkpoint();
-  transfer(target, size);
+  transfer(target, length(selection));
   selection = {};
   return Result::Changed;
 }

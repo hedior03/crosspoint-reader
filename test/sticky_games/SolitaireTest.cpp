@@ -81,7 +81,10 @@ void suffixes() {
   assert(g.tap(home(Diamonds)) == Result::Ignored);
   assert(g.tap(column(0)) == Result::Ignored && g.tap(column(4)) == Result::Ignored);
   assert(same(original, p) && !g.canUndo && g.selection.row == 1);
-  assert(g.tap(column(3, 3)) == Result::Selection && g.selection.pile == Pile::None);
+  assert(g.canPlace(column(1)) && !g.canPlace(column(0)) && !g.canPlace(column(7)));
+  assert(!g.canPlace(home(Diamonds)) && !g.canPlace(column(3)));
+  assert(g.tap(column(3, 3)) == Result::Ignored && g.selection.row == 1);
+  assert(g.tap(column(3, 1)) == Result::Selection && g.selection.pile == Pile::None);
   play(g, column(3, 1), column(1));
   assert(p.visible(3) == 1 && p.visible(1) == 4 && p.face(1, 1) == cardOf(Diamonds, 6));
   assert(p.face(1, 3) == cardOf(Hearts, 4) && p.hidden[1] == 1);
@@ -214,20 +217,20 @@ void statusAndShortcuts() {
   put(g.current, 0, cardOf(Clubs, 1));
   assert(g.tap(STOCK) == Result::Changed);
   assert(g.tapAt(WASTE, UINT32_MAX - 99) == Result::Selection);
-  assert(g.tapAt(WASTE, 200) == Result::Changed && g.current.foundation[Clubs] == 1);
+  assert(g.tapAt(WASTE, SOLITAIRE_DOUBLE_TAP_MS - 100) == Result::Changed && g.current.foundation[Clubs] == 1);
   assert(g.undo() && g.current.waste == 1 && g.current.valid());
-  assert(g.tapAt(WASTE, 210) == Result::Selection);
-  assert(g.tapAt(WASTE, 511) == Result::Selection && !g.current.foundation[Clubs]);
-  assert(g.tapAt(WASTE, 550) == Result::Selection);
+  assert(g.tapAt(WASTE, 1000) == Result::Selection);
+  assert(g.tapAt(WASTE, 1001 + SOLITAIRE_DOUBLE_TAP_MS) == Result::Selection && !g.current.foundation[Clubs]);
+  assert(g.tapAt(WASTE, 2550) == Result::Selection);
   g.forgetTap();
-  assert(g.tapAt(WASTE, 600) == Result::Selection && g.selection.pile == Pile::None);
-  assert(g.tapAt(WASTE, 650) == Result::Selection && g.tapAt(column(0), 680) == Result::Changed);
+  assert(g.tapAt(WASTE, 2600) == Result::Selection && g.selection.pile == Pile::None);
+  assert(g.tapAt(WASTE, 2650) == Result::Selection && g.tapAt(column(0), 2680) == Result::Changed);
   assert(g.current.face(0, 1) == cardOf(Clubs, 1) && !g.current.foundation[Clubs]);
   assert(g.undo());
-  assert(g.tapAt(WASTE, 720) == Result::Selection && g.tapAt(STOCK, 750) == Result::Changed);
-  assert(g.tapAt(WASTE, 780) == Result::Selection);
+  assert(g.tapAt(WASTE, 2720) == Result::Selection && g.tapAt(STOCK, 2750) == Result::Changed);
+  assert(g.tapAt(WASTE, 2780) == Result::Selection);
   g.deal(randomBelow);
-  assert(g.tapAt(column(0), 800) == Result::Selection);
+  assert(g.tapAt(column(0), 2800) == Result::Selection);
   g.deal(randomBelow);
   auto& p = g.current;
   put(p, p.start(3), cardOf(Diamonds, 6));
@@ -238,9 +241,10 @@ void statusAndShortcuts() {
   put(p, p.start(1) - 1, cardOf(Spades, 7));
   put(p, p.start(2) - 1, cardOf(Clubs, 7));
   assert(p.valid());
-  assert(g.tapAt(column(3), 1000) == Result::Selection && g.tapAt(column(3, 1), 1010) == Result::Selection);
-  assert(!g.canUndo && g.selection.pile == Pile::None);
-  assert(g.tapAt(column(3), 1100) == Result::Selection && g.tapAt(column(3), 1150) == Result::Changed);
+  assert(g.tapAt(column(3), 3000) == Result::Selection && g.tapAt(column(3, 1), 3010) == Result::Ignored);
+  assert(!g.canUndo && g.selection.pile == Pile::Tableau && g.selection.row == 0);
+  assert(g.tapAt(column(3), 3020) == Result::Selection && g.selection.pile == Pile::None);
+  assert(g.tapAt(column(3), 3100) == Result::Selection && g.tapAt(column(3), 3150) == Result::Changed);
   assert(p.visible(0) == 5 && !p.count[3] && p.valid());
   assert(g.undo());
   Game kings;
@@ -260,6 +264,35 @@ void statusAndShortcuts() {
   assert(kings.current.count[0] == 1);
 }
 
+void destinationZones() {
+  // The physical foundation column is significant when picking, not when dropping.
+  for (uint8_t c = 0; c < 4; ++c) {
+    Game g = blocked(false);
+    put(g.current, 0, cardOf(Clubs, 1));
+    assert(g.tap(STOCK) == Result::Changed);
+    const auto before = g.current;
+    assert(g.tapAt(WASTE, 10) == Result::Selection);
+    for (uint8_t suit = 0; suit < 4; ++suit) assert(g.canPlace(home(static_cast<Suit>(suit))) == (suit == Clubs));
+    assert(g.canPlace(column(0)) && !g.canPlace({Pile::Foundation, 4}));
+    assert(g.tapAt({Pile::Foundation, c}, 25) == Result::Changed);
+    assert(g.current.foundation[Clubs] == 1 && g.current.valid() && g.current.moves == before.moves + 1);
+    assert(g.tapAt(home(Spades), 30) == Result::Ignored);
+    assert(g.tapAt(home(Clubs), 35) == Result::Selection);
+    assert(g.tapAt(home(Spades), 40) == Result::Ignored && g.selection.column == Clubs);
+    assert(g.undo() && same(g.current, before) && !g.undo());
+    assert(g.tapAt(WASTE, 100) == Result::Selection);
+    assert(g.tapAt(WASTE, 100 + SOLITAIRE_DOUBLE_TAP_MS) == Result::Changed);
+    assert(g.current.foundation[Clubs] == 1 && g.undo());
+  }
+
+  auto g = blocked(false);
+  const auto before = g.current;
+  assert(g.tapAt(column(0), 0) == Result::Selection);
+  assert(g.tapAt(home(Clubs), 20) == Result::Ignored && !g.canPlace(home(Hearts)));
+  assert(g.selection.pile == Pile::Tableau && same(before, g.current) && !g.canUndo);
+  assert(g.tapAt(column(0), 25) == Result::Selection && g.selection.pile == Pile::None);
+}
+
 void longColumn() {
   using namespace layout;
   for (int hidden = 0; hidden <= 6; ++hidden)
@@ -269,8 +302,14 @@ void longColumn() {
       assert(rowAt(y - 1, hidden, n) == -1 && rowAt(y + height(n) - 1, hidden, n) == n - 1);
       for (int i = 0; i < n; ++i) assert(rowAt(y + i * PITCH, hidden, n) == i);
     }
+  assert(left(0) == 0 && left(7) == 480);
+  for (int c = 0; c < 7; ++c) {
+    assert(left(c) < x(c) && x(c) + WIDTH < left(c + 1));
+    assert(!faceX(c, x(c) - 1) && faceX(c, x(c)) && faceX(c, x(c) + WIDTH - 1) && !faceX(c, x(c) + WIDTH));
+    if (c) assert(left(c) == x(c - 1) + WIDTH + GUTTER / 2);
+  }
   assert(backPitch(6, 1) == 20 && backPitch(6, 12) < 20 && backPitch(6, 13) == 0);
-  assert(rowAt(BOARD, 6, 13) == -1 && rowAt(BOARD, 0, 0) == 0);
+  assert(rowAt(BOARD, 6, 13) == -1 && rowAt(BOARD, 0, 0) == -1);
   for (int row = 0; row < 13; ++row) {
     const int y = first(6, 13) + PITCH * row;
     assert(rowAt(y, 6, 13) == row && rowAt(y + PITCH - 1, 6, 13) == row);
@@ -297,6 +336,7 @@ int main() {
   finish();
   persistence();
   statusAndShortcuts();
+  destinationZones();
   longColumn();
   puts("Solitaire rules, deck integrity, suffixes, undo, win, layout and save recovery passed.");
 }

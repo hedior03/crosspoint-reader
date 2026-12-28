@@ -9,7 +9,17 @@ constexpr int TOP = 44;
 constexpr int BOARD = 155;
 constexpr int BADGE = 15;
 constexpr int PITCH = 43;
-constexpr int x(int column) { return 13 + 66 * column; }
+constexpr int FOOTER = 779;
+constexpr int GUTTER = 8;
+constexpr int x(int column) { return 13 + (WIDTH + GUTTER) * column; }
+
+// Give each destination half of each gutter and the outside margin on the end columns.
+constexpr int left(int column) {
+  if (column == 0) return 0;
+  if (column == 7) return 480;
+  return x(column) - GUTTER / 2;
+}
+constexpr bool faceX(int column, int px) { return px >= x(column) && px < x(column) + WIDTH; }
 
 constexpr int height(int visible) { return HEIGHT + std::max(0, visible - 1) * PITCH; }
 
@@ -23,11 +33,11 @@ constexpr int first(int hidden, int visible) {
   return BOARD + (hidden && !pitch ? BADGE : hidden * pitch);
 }
 
-// The final card exposes its full height. Empty columns still accept a King.
+// Only the last face is visible over its full height.
 constexpr int rowAt(int y, int hidden, int visible) {
   const int local = y - first(hidden, visible);
-  if (local < 0 || local >= height(visible)) return -1;
-  return std::min(local / PITCH, std::max(0, visible - 1));
+  if (!visible || local < 0 || local >= height(visible)) return -1;
+  return std::min(local / PITCH, visible - 1);
 }
 static_assert(first(6, 13) + height(13) <= 777);
 static_assert(x(6) + WIDTH == 480 - 13);
