@@ -1,6 +1,6 @@
 # Solitaire on Seeed Sticky
 
-Open **Games → Solitaire**. This downstream prototype uses portrait, draw-one Klondike and unlimited redeals. It shares the existing Games list with 2048.
+Open **Games → Solitaire**. Look for the spade card. This is portrait Klondike with draw-one stock and unlimited redeals.
 
 - The four foundations at the upper left are hearts, diamonds, spades and clubs. Outlined suits are red. Solid suits are black. Start with an Ace and build up to King in the same suit.
 - Tap the striped stock at the upper right to turn one card onto the waste beside it. The number shows how many remain. Tap **Redeal** when the stock runs out. Only the top waste card is available.

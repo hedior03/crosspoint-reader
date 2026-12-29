@@ -11,6 +11,11 @@
 #include "I18nKeys.h"
 #include "MappedInputManager.h"
 #include "components/UITheme.h"
+#if FREEINK_DEVICE_STICKY
+#include <FreeInkUIIcon.h>
+
+#include "components/icons/listIcons.h"
+#endif
 
 namespace fui = freeink::ui;
 
@@ -158,6 +163,9 @@ void BleSettingsActivity::refresh() {
       enable.subtitle = status.c_str();
       enable.toggle = true;
       enable.toggleChecked = SETTINGS.ble.enabled != 0;
+#if FREEINK_DEVICE_STICKY
+      enable.icon = fui::bitmapFromIcon(enable.toggleChecked ? icon_bluetooth_32 : icon_bluetooth_off_32);
+#endif
       add(tr(STR_BT_SCAN), static_cast<int16_t>(MenuAction::Scan), st.running);
       add(tr(STR_BT_PAIRED_REMOTES), static_cast<int16_t>(MenuAction::Paired), st.running);
       auto& mapping = add(tr(STR_BT_MAP_BUTTONS), static_cast<int16_t>(MenuAction::Mapping), st.connected);

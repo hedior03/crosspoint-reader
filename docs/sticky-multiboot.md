@@ -32,3 +32,35 @@ The guarded 2.1.0 Sticky test build (5,265,456 bytes, SHA-256 `a70507671433ebbf8
 ## 2026-12-23: Home Toolkit revision
 
 The owner requested a further app-only flash to make Toolkit a top-level Home item, remove the stock page-turner shortcut from our Toolkit, and keep Quick Note. The pinned build succeeded; immutable image `.pio/artifacts/sticky-home-toolkit-20261223.bin` is 5,265,536 bytes, SHA-256 `f5e86390f84345dcdf5b2cdc11181dab92f1c9c4b14949726f74df619556925f`. Live table and the current 2.1.0 app header matched before write. Esptool wrote only the CrossPoint app at `0x1a0000` and verified its hash, then hard-reset. Original 2.0.0 rollback backup retained and digest checked. No other partitions were written. The separate experimental HID peripheral prototype was not included, and has not been flashed.
+
+## 2026-12-28 — migrated Sticky layout
+
+The earlier eight-entry table above is historical. The verified migration removed
+the Seeedash, sys_storage and usr_storage entries. Their contents were left in
+place. The five retained entries are unchanged.
+
+| Partition | Type | Start | Size |
+|---|---|---:|---:|
+| nvs | data/nvs | 0x9000 | 20 KiB |
+| otadata | data/ota | 0xe000 | 8 KiB |
+| app0 (Launcher) | app/test | 0x10000 | 1536 KiB |
+| coredump | data/coredump | 0x190000 | 64 KiB |
+| CrossPoint | app/ota_0 | 0x1a0000 | 6400 KiB |
+
+The 32 MiB device now has 24.125 MiB unallocated from `0x7e0000`, including
+23.875 MiB released by removing those entries. The full 4096-byte table sector
+at `0x8000` read back with SHA-256 `e703f624cb0ffd32fe9c80effbb96dfca724285a55da99b18d30c2f8fa66c81b`.
+Both preserved OTA records selected CrossPoint. The verified private rollback
+copy covers the first 13 MiB, including the original table and all app slots.
+It does not cover the full filesystems.
+
+The migration installed development build `8ae1aa8d`, 5,357,584 bytes,
+SHA-256 `26d62c8555c3957e3878185179c75f0ee5c9f78f892709eff9a7143120125f66`.
+The device verified the image digest and nine sampled sectors. Boot logs
+reported CrossPoint startup, display and fonts. A read-only state query reached
+the game command handler.
+
+For later updates verify the live table and rollback image first. Only the
+CrossPoint app slot is an update target. Keep the Launcher, table, support
+partitions and unallocated space intact. Do not use the standalone partition
+table, merged image, default upload, OTA or SD updater on this device.

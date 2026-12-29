@@ -1,6 +1,7 @@
 #include "toolkit/ToolkitActivity.h"
 
 #if FREEINK_DEVICE_STICKY
+#include <FreeInkUIIcon.h>
 #include <HalPowerManager.h>
 #include <HalStorage.h>
 #include <Memory.h>
@@ -9,6 +10,7 @@
 #include <cstdio>
 
 #include "components/UITheme.h"
+#include "components/icons/stickyListIcons.h"
 #include "toolkit/RecordingWav.h"
 
 namespace fui = freeink::ui;
@@ -30,6 +32,7 @@ void ToolkitActivity::buildScreen(UiScreen& screen) {
   setListMargins(screen);
   fui::ListItem rows[1]{};
   rows[0].label = tr(STR_TOOLKIT_NOTE);
+  rows[0].icon = fui::bitmapFromIcon(stickyIcons::microphone);
   rows[0].subtitle = tr(STR_TOOLKIT_RECORD_TO_SD);
   fui::ListProps props;
   props.items = rows;
@@ -52,6 +55,7 @@ void ToolkitActivity::activateIndex(const int index) {
 void QuickNoteActivity::buildScreen(UiScreen& screen) {
   setListMargins(screen);
   fui::ListItem row{};
+  row.icon = fui::bitmapFromIcon(state == State::Recording ? stickyIcons::stop : stickyIcons::microphone);
   switch (state) {
     case State::Idle:
       row.label = tr(STR_TOOLKIT_RECORD);

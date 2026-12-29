@@ -13,6 +13,7 @@
 #include "components/UITheme.h"
 #include "components/icons/cover.h"
 #include "components/icons/games.h"
+#include "components/icons/toolbox.h"
 #include "fontIds.h"
 
 namespace {
@@ -165,7 +166,8 @@ void RoundedRaffTheme::drawButtonMenu(GfxRenderer& renderer, Rect rect, int butt
     const std::string label = buttonLabel(i);
     const int rowY = menuTop + (i - pageStartIndex) * rowStep;
 #if FREEINK_DEVICE_STICKY
-    const int iconWidth = rowIcon && rowIcon(i) == GamesIconId ? 40 : 0;
+    const UIIcon icon = rowIcon ? rowIcon(i) : UIIcon::None;
+    const int iconWidth = icon == GamesIconId || icon == ToolkitIconId ? 40 : 0;
 #else
     constexpr int iconWidth = 0;
 #endif
@@ -183,7 +185,7 @@ void RoundedRaffTheme::drawButtonMenu(GfxRenderer& renderer, Rect rect, int butt
     if (iconWidth) {
       const int iconY = rowY + (rowHeight - 32) / 2;
       if (isSelected) renderer.fillRect(textX - iconWidth, iconY, 32, 32, false);
-      renderer.drawIcon(GamesIcon, textX - iconWidth, iconY, 32);
+      renderer.drawIcon(icon == GamesIconId ? GamesIcon : ToolboxIcon, textX - iconWidth, iconY, 32);
     }
 #endif
     if (selectedIndex == i) {

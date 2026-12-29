@@ -1,6 +1,6 @@
 # 15 Puzzle on Seeed Sticky
 
-Open **Games → 15 Puzzle**. Arrange 1 through 15 in reading order with the gap at bottom right.
+Open **Games → 15 Puzzle**. Look for the grid with a missing tile. Arrange 1 through 15 in reading order with the gap at bottom right.
 
 Tap any tile in the same row or column as the gap. The tapped tile and every tile between it and the gap slide one space toward the gap. For example, tapping **3** in `_ 1 2 3` gives `1 2 3 _`. Each tap that slides tiles counts as one move. Tapping the gap or a tile in a different row and column does nothing.
 

@@ -1,6 +1,6 @@
 # 2048 on Seeed Sticky
 
-This downstream prototype adds **Games** between **Toolkit** and **Settings** in the Home menu and cover-grid tabs. Look for the die. Choose **Games → 2048** to start or resume. The game uses the shared display, activity stack and touch input.
+Open **Games → 2048** to start or resume. Look for the die between **Toolkit** and **Settings** in either Home layout, then the numbered tile in the games list.
 
 Swipe from inside the board. Start rightward moves near the middle because the left edge belongs to Back. The bottom Home gesture and top control-center gesture keep their usual actions. Tap **« Games** or use Back to save and return to the list. Back again returns to Home with Games selected.
 

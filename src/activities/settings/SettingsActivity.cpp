@@ -5,6 +5,7 @@
 #include <GfxRenderer.h>
 #if FREEINK_DEVICE_STICKY
 #include <esp_ota_ops.h>
+
 #include "toolkit/StickyUpdateGuard.h"
 #endif
 #include <HalClock.h>
@@ -250,6 +251,9 @@ void SettingsActivity::rebuildRowItems() {
   for (size_t i = 0; i < settings.size(); i++) {
     fui::ListItem item;
     item.label = I18N.get(settings[i].nameId);
+#if FREEINK_DEVICE_STICKY
+    if (settings[i].action == SettingAction::Bluetooth) item.icon = fui::bitmapFromIcon(icon_bluetooth_24);
+#endif
     item.actionValue = static_cast<int16_t>(i);
     rowItems_.push_back(item);
   }

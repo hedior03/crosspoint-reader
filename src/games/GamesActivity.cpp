@@ -1,6 +1,7 @@
 #include "GamesActivity.h"
 
 #if FREEINK_DEVICE_STICKY
+#include <FreeInkUIIcon.h>
 #include <I18n.h>
 #include <Memory.h>
 
@@ -9,6 +10,7 @@
 #include "Puzzle15Activity.h"
 #include "SolitaireActivity.h"
 #include "components/UITheme.h"
+#include "components/icons/stickyListIcons.h"
 
 namespace fui = freeink::ui;
 
@@ -21,9 +23,12 @@ void GamesActivity::buildScreen(UiScreen& screen) {
   screen.spacer(fui::clampI16(metrics.verticalSpacing));
   fui::ListItem rows[3]{};
   rows[0].label = tr(STR_GAME_2048);
+  rows[0].icon = fui::bitmapFromIcon(stickyIcons::tile2048);
   rows[1].label = tr(STR_GAME_SOLITAIRE);
+  rows[1].icon = fui::bitmapFromIcon(stickyIcons::solitaire);
   rows[1].actionValue = 1;
   rows[2].label = tr(STR_GAME_PUZZLE);
+  rows[2].icon = fui::bitmapFromIcon(stickyIcons::puzzle15);
   rows[2].actionValue = 2;
   list.items = rows;
   list.count = listCount();

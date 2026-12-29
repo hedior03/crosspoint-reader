@@ -26,6 +26,7 @@
 #include "components/icons/cover.h"
 #include "components/icons/games.h"
 #include "components/icons/headerIcons.h"
+#include "components/icons/toolbox.h"
 #include "fontIds.h"
 
 void BaseTheme::setCheckboxRow(freeink::ui::ListItem& item, const bool checked) {
@@ -816,14 +817,17 @@ void BaseTheme::drawButtonMenu(GfxRenderer& renderer, Rect rect, int buttonCount
     std::string labelStr = buttonLabel(i);
     const char* label = labelStr.c_str();
     const int textWidth = renderer.getTextWidth(UI_10_FONT_ID, label);
-    const int textX = rect.x + (rect.width - textWidth) / 2;
+    int textX = rect.x + (rect.width - textWidth) / 2;
     const int lineHeight = renderer.getLineHeight(UI_10_FONT_ID);
     const int textY = tileY + (rowHeight - lineHeight) / 2;  // vertically centered assuming y is top of text
 #if FREEINK_DEVICE_STICKY
-    if (rowIcon && rowIcon(i) == GamesIconId) {
+    const UIIcon icon = rowIcon ? rowIcon(i) : UIIcon::None;
+    if ((icon == GamesIconId || icon == ToolkitIconId) &&
+        textWidth + 40 <= rect.width - 2 * BaseMetrics::values.contentSidePadding) {
+      textX += 20;  // Center the icon and label as a pair.
       const int iconY = tileY + (rowHeight - 32) / 2;
       if (selected) renderer.fillRect(textX - 40, iconY, 32, 32, false);
-      renderer.drawIcon(GamesIcon, textX - 40, iconY, 32);
+      renderer.drawIcon(icon == GamesIconId ? GamesIcon : ToolboxIcon, textX - 40, iconY, 32);
     }
 #endif
     // Invert text when the tile is selected, to contrast with the filled background
