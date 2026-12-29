@@ -26,6 +26,7 @@ class SolitaireActivity final : public Activity, private UiAppHost {
   Dialog dialog = Dialog::None;
   bool noticeDismissed = false;
   uint32_t tapVisit = 0;
+  uint8_t finishRemaining = 0;
   void checkProgress();
   bool dirty = false;
   bool checkpointPending = false;

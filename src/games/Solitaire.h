@@ -56,6 +56,8 @@ struct Game {
   void forgetTap() { armed = false; }
   bool canPlace(Pick target) const;
   Progress progress() const;
+  uint8_t finishCount() const;
+  bool finishOne();
   bool undo();
 
  private:

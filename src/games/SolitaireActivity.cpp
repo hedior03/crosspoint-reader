@@ -19,6 +19,7 @@ using solitaire::Result;
 namespace {
 enum Action : fui::ActionId { UNDO = 1, NEW_GAME, CANCEL_DEAL, DEAL, FOUNDATION, WASTE, STOCK, TABLEAU };
 constexpr uint32_t SAVE_DELAY_MS = 1500;
+constexpr uint32_t FINISH_STEP_MS = 400;
 constexpr auto BOLD = EpdFontFamily::BOLD;
 
 uint32_t randomBelow(uint32_t limit) { return (static_cast<uint64_t>(esp_random()) * limit) >> 32; }
@@ -139,6 +140,9 @@ void SolitaireActivity::onEnter() {
     return;
   }
   checkProgress();
+  tapVisit = activityManager.visit();
+  changedAt = millis();
+  finishRemaining = game.finishCount();
   requestUpdate();
 }
 
@@ -168,12 +172,14 @@ void SolitaireActivity::save() {
 }
 
 void SolitaireActivity::prepareForSleep() {
+  finishRemaining = 0;
   game.forgetTap();
   idleRefresh.stop();
   save();
 }
 
 void SolitaireActivity::onExit() {
+  finishRemaining = 0;
   game.forgetTap();
   idleRefresh.stop();
   save();
@@ -194,6 +200,7 @@ void SolitaireActivity::changed(bool persist) {
 
 void SolitaireActivity::loop() {
   if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
+    finishRemaining = 0;
     finish();
     return;
   }
@@ -206,14 +213,36 @@ void SolitaireActivity::loop() {
       requestUpdate();
     }
   }
-  if (!routingReady()) return;
+  if (!routingReady()) {
+    // A tap between paints can interrupt the finish even without a published target.
+    int x, y;
+    if (finishRemaining && (mappedInput.isScreenTouchHeld(x, y) || mappedInput.wasScreenTouchReleased()))
+      finishRemaining = 0;
+    return;
+  }
   const auto touch = routeTouch(mappedInput);
-  if (touch.snap.touchHeld || touch.routed) idleRefresh.contact();
+  if (touch.snap.touchHeld || touch.routed) {
+    finishRemaining = 0;
+    idleRefresh.contact();
+  }
   if (touch) {
     act(touch);
     return;
   }
   if (touch.snap.touchReleased) game.forgetTap();
+  if (tapVisit != activityManager.visit()) finishRemaining = 0;
+  if (finishRemaining) {
+    if (millis() - changedAt < FINISH_STEP_MS) return;
+    RenderLock lock(RenderLock::Mode::Try);
+    if (!lock.ownsLock()) return;
+    if (!game.finishOne()) {
+      finishRemaining = 0;
+      return;
+    }
+    --finishRemaining;
+    changed(true);
+    return;
+  }
 #if TOOLKIT_IDLE_REFRESH_MS > 0
   if (!touch.snap.touchHeld && !touch.routed) {
     RenderLock lock(RenderLock::Mode::Try);
@@ -291,6 +320,8 @@ void SolitaireActivity::act(const TouchRoute& touch) {
     default:
       return;
   }
+  // Only a new player move can restart a cancelled finish during this visit.
+  if (result == Result::Changed) finishRemaining = game.finishCount();
   if (result != Result::Ignored) changed(result == Result::Changed);
 }
 

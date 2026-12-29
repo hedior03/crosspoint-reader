@@ -271,6 +271,53 @@ void statusAndShortcuts() {
   assert(kings.current.count[0] == 1);
 }
 
+void automaticFinish() {
+  Game g;
+  auto& p = g.current;
+  p.foundation = {11, 12, 12, 13};
+  p.hand = p.waste = 2;
+  p.cards = {cardOf(Hearts, 13), cardOf(Hearts, 12), cardOf(Spades, 13), cardOf(Diamonds, 13)};
+  p.count = {1, 1};
+  const auto initial = p;
+  assert(p.valid() && g.finishCount() == 4 && same(p, initial) && !g.canUndo);
+  assert(g.finishOne() && p.foundation[Spades] == 13 && p.moves == 1 && p.valid());
+  assert(g.finishOne() && p.foundation[Diamonds] == 13 && p.moves == 2 && p.valid());
+  assert(g.finishOne() && p.foundation[Hearts] == 12 && p.waste == 1 && p.valid());
+  Storage.files.clear();
+  Store store;
+  assert(store.save(g));
+  Game resume;
+  assert(Store{}.load(resume) && same(resume.current, p) && resume.finishCount() == 1);
+  assert(resume.finishOne() && resume.current.won() && resume.current.moves == 4 && !resume.finishOne());
+  assert(resume.undo() && same(resume.current, p) && !resume.undo());
+  Storage.files.clear();
+
+  p = initial;
+  --p.waste;
+  assert(p.valid() && !g.finishCount() && !g.finishOne());
+  assert(g.tap(STOCK) == Result::Changed && g.finishCount() == 4);
+  std::swap(p.cards[0], p.cards[1]);  // Two Kings can move, then the waste blocks the Queen.
+  const auto blocked = p;
+  const auto undo = g.previous;
+  assert(p.valid() && !g.finishCount() && same(p, blocked) && same(g.previous, undo) && g.canUndo);
+  assert(g.finishOne() && g.finishOne() && !g.finishOne() && !p.won());
+  p = initial;
+  p.count = {0, 2};
+  p.hidden[1] = 1;
+  assert(p.valid() && !g.finishCount() && !g.finishOne());
+
+  p = {};
+  for (int c = 0; c < 4; ++c) {
+    p.count[c] = 13;
+    for (int i = 0; i < 13; ++i) p.cards[c * 13 + i] = cardOf((c + 2 * (i % 2)) % 4, 13 - i);
+  }
+  assert(p.valid() && g.finishCount() == 52);
+  assert(g.tap(column(0)) == Result::Selection && !g.finishCount() && !g.finishOne());
+  assert(g.tap(column(0)) == Result::Selection);
+  for (int i = 1; i <= 52; ++i) assert(g.finishOne() && p.valid() && p.moves == static_cast<uint32_t>(i));
+  assert(p.won() && !g.finishCount() && !g.finishOne());
+}
+
 void destinationZones() {
   // The physical foundation column is significant when picking, not when dropping.
   for (uint8_t c = 0; c < 4; ++c) {
@@ -343,6 +390,7 @@ int main() {
   finish();
   persistence();
   statusAndShortcuts();
+  automaticFinish();
   destinationZones();
   longColumn();
   puts("Solitaire rules, deck integrity, suffixes, undo, win, layout and save recovery passed.");

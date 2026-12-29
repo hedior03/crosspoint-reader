@@ -166,6 +166,35 @@ Pick Game::destination(Pick source, Card card, int size, bool includeShuffle) co
   return {};
 }
 
+uint8_t Game::finishCount() const {
+  // A playable top can hide a blocked waste. Prove the entire sequence first.
+  Game trial = *this;
+  for (uint8_t n = 1; n <= 52; ++n) {
+    if (!trial.finishOne()) return 0;
+    if (trial.current.won()) return n;
+  }
+  return 0;
+}
+
+bool Game::finishOne() {
+  if (selection.pile != Pile::None || current.hand != current.waste) return false;
+  for (auto hidden : current.hidden) {
+    if (hidden) return false;
+  }
+  const auto send = [this](Pick source) {
+    const Card card = firstCard(source);
+    const Pick home{Pile::Foundation, suit(card)};
+    if (!accepts(home, card, 1)) return false;
+    selection = source;
+    return tap(home) == Result::Changed;
+  };
+  for (uint8_t c = 0; c < 7; ++c) {
+    const int n = current.visible(c);
+    if (n && send({Pile::Tableau, c, static_cast<uint8_t>(n - 1)})) return true;
+  }
+  return current.waste && send({Pile::Waste});
+}
+
 Progress Game::progress() const {
   if (current.won()) return Progress::Won;
   bool reversible = false;
