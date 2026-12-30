@@ -10,7 +10,7 @@ class GamesActivity final : public UiListActivity {
   GamesActivity(GfxRenderer& renderer, MappedInputManager& input) : UiListActivity("Games", renderer, input) {}
 
  private:
-  int listCount() const override { return 3; }
+  int listCount() const override { return 4; }
   const char* headerTitle() const override;
   void buildScreen(UiScreen& screen) override;
   void activateIndex(int index) override;

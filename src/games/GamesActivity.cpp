@@ -9,6 +9,7 @@
 #include "GameDemo.h"
 #include "Puzzle15Activity.h"
 #include "SolitaireActivity.h"
+#include "SudokuActivity.h"
 #include "components/UITheme.h"
 #include "components/icons/stickyListIcons.h"
 
@@ -21,7 +22,7 @@ void GamesActivity::buildScreen(UiScreen& screen) {
   screen.setContentMarginFromScreen(
       {fui::clampI16(metrics.topPadding + metrics.headerHeight), 0, fui::clampI16(metrics.buttonHintsHeight), 0});
   screen.spacer(fui::clampI16(metrics.verticalSpacing));
-  fui::ListItem rows[3]{};
+  fui::ListItem rows[4]{};
   rows[0].label = tr(STR_GAME_2048);
   rows[0].icon = fui::bitmapFromIcon(stickyIcons::tile2048);
   rows[1].label = tr(STR_GAME_SOLITAIRE);
@@ -30,6 +31,9 @@ void GamesActivity::buildScreen(UiScreen& screen) {
   rows[2].label = tr(STR_GAME_PUZZLE);
   rows[2].icon = fui::bitmapFromIcon(stickyIcons::puzzle15);
   rows[2].actionValue = 2;
+  rows[3].label = tr(STR_GAME_SUDOKU);
+  rows[3].icon = fui::bitmapFromIcon(stickyIcons::sudoku);
+  rows[3].actionValue = 3;
   list.items = rows;
   list.count = listCount();
   list.action = ACTION_ROW;
@@ -40,6 +44,16 @@ void GamesActivity::buildScreen(UiScreen& screen) {
 }
 
 void GamesActivity::activateIndex(int index) {
+  if (index == 3) {
+    app.clearTapFlash();
+    auto activity = makeUniqueNoThrow<SudokuActivity>(renderer, mappedInput);
+    if (!activity) {
+      LOG_ERR("GAMES", "OOM: SudokuActivity (%u bytes)", static_cast<unsigned>(sizeof(SudokuActivity)));
+      return;
+    }
+    startActivityForResult(std::move(activity), nullptr);
+    return;
+  }
   if (index == 2) {
     app.clearTapFlash();
     auto activity = makeUniqueNoThrow<Puzzle15Activity>(renderer, mappedInput);

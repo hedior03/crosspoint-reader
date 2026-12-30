@@ -19,6 +19,11 @@ trap 'rm -rf "$out"' EXIT
   src/games/Puzzle15.cpp src/games/Puzzle15Store.cpp test/sticky_games/Puzzle15Test.cpp -o "$out/puzzle15"
 "$out/puzzle15"
 
+"${CXX:-c++}" -std=c++17 -Wall -Wextra -Werror \
+  -Itest/sticky_games/stubs -Isrc -Ilib/Serialization -Ilib/hal \
+  src/games/Sudoku.cpp src/games/SudokuStore.cpp test/sticky_games/SudokuTest.cpp -o "$out/sudoku"
+"$out/sudoku"
+
 for flags in "" "-DTOOLKIT_IDLE_REFRESH_MS=0" "-DTOOLKIT_IDLE_REFRESH_MS=100" \
   "-DTOOLKIT_IDLE_REFRESH_FULL=1 -DEXPECT_IDLE_FULL=1" \
   "-DTOOLKIT_IDLE_REFRESH_FULL=1 -DTOOLKIT_IDLE_REFRESH_MS=0"; do
